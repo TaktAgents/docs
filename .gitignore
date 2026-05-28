@@ -1,0 +1,11 @@
+.DS_Store
+
+node_modules/
+dist/
+.vocs/
+cache/
+
+.env
+.env.*
+
+*.log

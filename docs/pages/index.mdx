@@ -1,0 +1,27 @@
+---
+layout: landing
+---
+
+import { HomePage } from 'vocs'
+
+<HomePage.Root>
+  <HomePage.Logo />
+  <HomePage.Tagline>Keep your AI agents in rhythm</HomePage.Tagline>
+  <HomePage.Description>Takt is a native macOS menu bar app that schedules AI CLI agents, aligns session windows, checks your network environment before every run, and gives you scriptable control from the terminal.</HomePage.Description>
+  <HomePage.Buttons>
+    <HomePage.Button href="/getting-started" variant="accent">Getting Started</HomePage.Button>
+    <HomePage.Button href="https://github.com/TaktAgents/takt">GitHub</HomePage.Button>
+  </HomePage.Buttons>
+</HomePage.Root>
+
+## Why Takt?
+
+Many AI coding tools (like Claude Code, Codex, Aider, Gemini CLI) start quota or session windows when you first use them. That means one accidental launch at **10:37** can shift your entire work rhythm for the day, causing subsequent resets to happen at awkward times.
+
+Takt lets you **intentionally start those windows** at useful times — before deep work, before standups, before evening sessions, or whenever your workflow actually begins.
+
+### Key Principles
+
+* **Local-first**: Every run, skip, timeout, and failure is logged locally. No remote server, no cloud accounts.
+* **Scriptable**: Comes with a local CLI so you can trigger, inspect, pause, and debug from Raycast, shell scripts, or automation.
+* **Predictable**: Verifies network conditions and usage limits *before* any command leaves your machine.

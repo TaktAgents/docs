@@ -1,0 +1,85 @@
+/* Takt Custom Premium Stylesheet for Vocs (under docs/) */
+
+:root {
+  --vocs-color-accent: #2F6BFF;
+  --vocs-color-accentHover: #2657D6;
+}
+
+.dark {
+  --vocs-color-accent: #4D82FF;
+  --vocs-color-accentHover: #6B97FF;
+  
+  /* Premium Dark macOS background overrides */
+  --vocs-color-background: #0B0F17;
+  --vocs-color-backgroundAlt: #131A26;
+  --vocs-color-border: #243047;
+  --vocs-color-borderStrong: #33415C;
+  --vocs-color-text: #E6EDF3;
+  --vocs-color-textSecondary: #8B95A8;
+  --vocs-color-textTertiary: #5C6678;
+}
+
+/* Micro-animations and hover enhancements */
+a {
+  transition: color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.Vocs_Logo {
+  border-radius: 6px;
+  overflow: hidden;
+  transition: transform 200ms ease;
+}
+
+.Vocs_Logo:hover {
+  transform: scale(1.05);
+}
+
+/* Accent glowing decorations for headers */
+h1 {
+  font-family: 'Sora', 'Inter', -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+h2, h3, h4 {
+  font-family: 'Sora', 'Inter', -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Premium styled blocks for code output */
+pre {
+  background-color: #0B0F17 !important;
+  border: 1px solid #243047 !important;
+  border-radius: 8px !important;
+}
+
+/* Status chips utility styles in documentation pages */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.status-chip.success {
+  background-color: rgba(34, 197, 94, 0.15);
+  color: #22C55E;
+}
+
+.status-chip.warning {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #F59E0B;
+}
+
+.status-chip.error {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #EF4444;
+}
+
+.status-chip.running {
+  background-color: rgba(77, 130, 255, 0.15);
+  color: #4D82FF;
+}

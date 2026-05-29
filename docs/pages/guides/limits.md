@@ -1,24 +1,134 @@
-# Limits & CodexBar Integration
+# Лимиты и интеграция с CodexBar (Limits Guard)
 
-Takt integrates optionally with **CodexBar** to query AI usage limits and token usage quotas.
+**Limits Guard (Ограничитель лимитов)** — это интеллектуальная подсистема Takt, предназначенная для контроля ваших квот использования AI-агентов. Limits Guard позволяет опрашивать текущие лимиты токенов или запросов через внешние провайдеры перед каждым запуском агента и автоматически отменять запланированный прогрев, если ваши лимиты исчерпаны.
 
-## Limits Awareness
+---
 
-By detecting the presence of CodexBar and executing its CLI, Takt dynamically updates its scheduling engine.
+## 1. Опциональный характер CodexBar
 
-If your Claude Code or Codex window is exhausted (e.g. 100% of limits used), Takt:
-1. Skips the scheduled launch.
-2. Displays the exact reset countdown inside the macOS menu bar.
-3. Restarts normal launches once the limits window resets.
+> [!IMPORTANT]
+> **CodexBar является полностью опциональной зависимостью.**
+> Takt спроектирован как абсолютно автономный локальный планировщик. Для базовой работы, планирования запусков по cron и проверок сетевого адреса (Network Guard) вам **не нужно** устанавливать или настраивать CodexBar. 
+>
+> Интеграция с CodexBar — это продвинутая возможность для пользователей, которые хотят сделать автоматические запуски AI-агентов еще более умными и экономичными.
 
-## Configuration
+---
 
-Ensure CodexBar CLI is enabled in your `settings.yaml`:
+## 2. Как работает Limits Guard
 
-```yaml
-limits_provider:
-  enabled: true
-  provider: codexbar
+Связывание Takt с провайдером лимитов позволяет избежать «холостых» запусков. Если квота AI-агента израсходована на 100%, запуск прогревочной сессии (команда с промптом `"ok"`) не имеет смысла — он завершится ошибкой авторизации или превышения лимитов со стороны провайдера. 
+
+Limits Guard предотвращает этот сценарий:
+
+```mermaid
+graph TD
+    A[Расписание подошло] --> B[Проверка Network Guard: Пройдена]
+    B --> C{Включен Limits Guard?}
+    C -- Нет --> D[Запустить агента]
+    C -- Да --> E[Запросить лимит у провайдера]
+    E --> F{Лимит исчерпан?}
+    F -- Да --> G[Пропустить запуск: Skipped по лимитам]
+    F -- Нет --> D
+    G --> H[Показать в меню macOS время сброса лимита]
 ```
 
-Takt will automatically scan for the `codexbar` binary on your `PATH`.
+Если лимит исчерпан, запуск отменяется, а агент переходит в статус `skipped` (пропущено), экономя ресурсы компьютера и не засоряя журналы ошибками авторизации API.
+
+---
+
+## 3. Интеграция с CodexBar (Предустановка)
+
+В Takt встроена нативная поддержка **CodexBar** — популярного macOS-виджета для отслеживания лимитов Claude Code и Codex.
+
+### Автоматическое обнаружение
+Takt не содержит CodexBar внутри себя. Вместо этого он динамически ищет установленный бинарный файл `codexbar` в стандартных путях macOS (например, `/opt/homebrew/bin/codexbar`, `/usr/local/bin/codexbar` или через переменную среды `PATH`).
+
+### Получение и парсинг данных
+Перед каждым запуском Takt вызывает CLI CodexBar с флагом JSON-вывода:
+```bash
+codexbar status --json
+```
+После чего Takt парсит структурированный ответ, содержащий информацию об использовании квоты (в процентах) и времени, оставшемся до сброса лимитов.
+
+---
+
+## 4. Конфигурация в `settings.yaml`
+
+Для активации интеграции с провайдером лимитов настройте две секции в `settings.yaml`:
+
+```yaml
+# 1. Настройка самого провайдера CodexBar
+limits_providers:
+  codexbar:
+    enabled: true                               # Включить интеграцию (Default: false)
+    cli_path: "/opt/homebrew/bin/codexbar"      # Путь к исполняемому файлу
+    status_command: "status --json"             # Команда получения статуса
+
+# 2. Правила фильтрации и блокировки
+limits_guard:
+  enabled: true                                 # Активировать Limits Guard перед запусками
+  provider: "codexbar"                          # Активный провайдер
+  behavior_on_unknown: "allow"                  # Что делать, если статус лимита неизвестен/сбой: allow или block
+  
+  rules:
+    - provider_agent: "claude-code"             # Идентификатор агента в CodexBar
+      local_agent: "Claude Code"                # Имя агента в настройках Takt
+      skip_if_five_hour_exhausted: true         # Пропускать при исчерпании 5-часового лимита
+      skip_if_weekly_exhausted: true            # Пропускать при исчерпании недельного лимита
+      skip_if_reset_within_minutes: 5           # Пропустить, если лимит сбросится менее чем через 5 минут
+```
+
+---
+
+## 5. Связывание агентов через `provider_ref`
+
+Чтобы Takt понимал, к какому именно лимиту относится конкретный агент, добавьте параметр `provider_ref` в конфигурационный файл агента (например, в `agents/claude-code.yaml`):
+
+```yaml
+# agents/claude-code.yaml
+name: Claude Code
+enabled: true
+provider_ref: claude-code   # Соответствует полю provider_agent в настройках лимитов
+command: claude
+args:
+  - --dangerously-skip-permissions
+schedule:
+  - "0 8 * * *"
+```
+
+---
+
+## 6. Пользовательские провайдеры (Custom Provider)
+
+Если вы используете собственную систему мониторинга квот или API-интерфейс, вы можете настроить провайдер типа `custom` в `settings.yaml`:
+
+```yaml
+limits_providers:
+  my_custom_api:
+    enabled: true
+    cli_path: "/usr/local/bin/my-quota-cli"
+    status_command: "limits --format json"
+```
+
+Для извлечения данных из произвольного JSON-ответа вашей утилиты Takt поддерживает JSONPath-маппинг в правилах:
+* `used_path: $.usage.used_tokens` — путь к израсходованным токенам.
+* `total_path: $.usage.total_limit` — путь к общему объему лимита.
+* `reset_at_path: $.reset_time` — путь к метке времени сброса лимита.
+
+---
+
+## 7. Отображение в интерфейсе macOS (Menu Bar)
+
+При успешном подключении CodexBar интерфейс строки меню macOS (Menu Bar Extra) Takt становится более информативным:
+
+1. **Кольца прогресса (Progress Rings):**  
+   Рядом с каждым агентом в выпадающем списке меню отображается нативное круговое кольцо прогресса, визуализирующее процент израсходованной квоты (например, заполненный на 89% круг при высоком потреблении).
+2. **Обратный отсчет до сброса (Reset Countdowns):**  
+   Если лимит исчерпан или близок к этому, Takt отобразит точное время до обнуления квоты:
+   ```text
+   Claude Code
+   ● Skipped: Лимит исчерпан
+   Сброс через: 41 мин
+   Next run: 18:00
+   ```
+   Как только обратный отсчет доходит до нуля, кольцо прогресса сбрасывается, и планировщик Takt автоматически возобновляет стандартный цикл работы агента.

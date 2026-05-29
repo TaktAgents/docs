@@ -15,11 +15,19 @@ Takt is a native macOS application and requires **macOS 14 (Sonoma)** or later.
 4. Launch Takt from your Applications folder or via Spotlight. You will see the Takt icon appear in your macOS menu bar.
 
 ### Option B: Installation via Homebrew
-If you use the Homebrew package manager, you can install Takt directly with the following command:
+If you use the Homebrew package manager, you can add our official tap and install the native Menu Bar application and the command line tool directly:
 
 ```bash
-brew install --cask taktagents/tap/takt
+# Add the Takt Agents tap
+brew tap takt-agents/takt
+
+# Install the native macOS Menu Bar application (Cask)
+brew install --cask takt
+
+# Install the scriptable command-line helper (Formula)
+brew install takt
 ```
+
 
 ---
 
